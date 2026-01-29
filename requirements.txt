@@ -1,0 +1,20 @@
+# RAG Application Dependencies
+
+# PDF Processing
+pypdf>=4.0.0
+
+# LangChain for text splitting
+langchain>=0.1.0
+langchain-text-splitters>=0.0.1
+
+# Vector Database
+qdrant-client>=1.7.0
+
+# Azure OpenAI
+openai>=1.0.0
+
+# Embeddings
+sentence-transformers>=2.2.0
+
+# Environment variables
+python-dotenv>=1.0.0
