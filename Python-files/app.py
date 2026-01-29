@@ -9,8 +9,6 @@ A user-friendly interface for the RAG application with:
 import os
 import json
 import hashlib
-import tempfile
-import shutil
 from pathlib import Path
 from typing import List, Dict
 import streamlit as st
@@ -501,17 +499,8 @@ def main():
         
         st.divider()
         
-        # Clear chat button
-        if st.button("🗑️ Clear Chat History", use_container_width=True):
-            st.session_state.messages = []
-            st.rerun()
-    
-    # Main content area
-    col1, col2 = st.columns([1, 1])
-    
-    # PDF Upload Section
-    with col1:
-        st.header("📄 Upload PDFs")
+        # PDF Upload Section in Sidebar
+        st.subheader("📄 Upload PDFs")
         
         uploaded_files = st.file_uploader(
             "Choose PDF files to index",
@@ -552,64 +541,70 @@ def main():
                         
                         st.success("Indexing complete!")
                         st.rerun()
-    
-    # Chat Section
-    with col2:
-        st.header("💬 Chat")
         
-        # Check if configured
-        if not all([
-            st.session_state.azure_endpoint,
-            st.session_state.azure_api_key,
-            st.session_state.chat_deployment,
-            st.session_state.embedding_deployment
-        ]):
-            st.info("👈 Please configure Azure OpenAI settings in the sidebar to start chatting.")
-        else:
-            # Chat container
-            chat_container = st.container(height=400)
+        st.divider()
+        
+        # Clear chat button
+        if st.button("🗑️ Clear Chat History", use_container_width=True):
+            st.session_state.messages = []
+            st.rerun()
+    
+    # Main content area - Chat Section
+    st.header("💬 Chat")
+    
+    # Check if configured
+    if not all([
+        st.session_state.azure_endpoint,
+        st.session_state.azure_api_key,
+        st.session_state.chat_deployment,
+        st.session_state.embedding_deployment
+    ]):
+        st.info("👈 Please configure Azure OpenAI settings in the sidebar to start chatting.")
+    else:
+        # Chat container
+        chat_container = st.container(height=500)
+        
+        with chat_container:
+            # Display chat messages
+            for message in st.session_state.messages:
+                with st.chat_message(message["role"]):
+                    st.markdown(message["content"])
+                    if "sources" in message and message["sources"]:
+                        with st.expander("📚 Sources"):
+                            for i, source in enumerate(message["sources"], 1):
+                                st.markdown(f"**{i}. {source['source']}** (relevance: {source['score']:.2%})")
+                                st.text(source["text"][:200] + "..." if len(source["text"]) > 200 else source["text"])
+                                st.divider()
+        
+        # Chat input
+        if prompt := st.chat_input("Ask a question about your documents..."):
+            # Add user message
+            st.session_state.messages.append({"role": "user", "content": prompt})
             
-            with chat_container:
-                # Display chat messages
-                for message in st.session_state.messages:
-                    with st.chat_message(message["role"]):
-                        st.markdown(message["content"])
-                        if "sources" in message and message["sources"]:
-                            with st.expander("📚 Sources"):
-                                for i, source in enumerate(message["sources"], 1):
-                                    st.markdown(f"**{i}. {source['source']}** (relevance: {source['score']:.2%})")
-                                    st.text(source["text"][:200] + "..." if len(source["text"]) > 200 else source["text"])
-                                    st.divider()
-            
-            # Chat input
-            if prompt := st.chat_input("Ask a question about your documents..."):
-                # Add user message
-                st.session_state.messages.append({"role": "user", "content": prompt})
-                
-                # Generate response
-                rag_app = initialize_rag_app()
-                if rag_app:
-                    info = rag_app.get_collection_info()
-                    if info["points_count"] == 0:
-                        response = "No documents have been indexed yet. Please upload and index some PDFs first."
-                        sources = []
-                    else:
-                        with st.spinner("Searching and generating response..."):
-                            response, sources = rag_app.query(prompt, top_k=5)
-                    
-                    # Add assistant message
-                    st.session_state.messages.append({
-                        "role": "assistant",
-                        "content": response,
-                        "sources": sources
-                    })
+            # Generate response
+            rag_app = initialize_rag_app()
+            if rag_app:
+                info = rag_app.get_collection_info()
+                if info["points_count"] == 0:
+                    response = "No documents have been indexed yet. Please upload and index some PDFs first."
+                    sources = []
                 else:
-                    st.session_state.messages.append({
-                        "role": "assistant",
-                        "content": "Error: Could not initialize RAG application. Please check your configuration."
-                    })
+                    with st.spinner("Searching and generating response..."):
+                        response, sources = rag_app.query(prompt, top_k=5)
                 
-                st.rerun()
+                # Add assistant message
+                st.session_state.messages.append({
+                    "role": "assistant",
+                    "content": response,
+                    "sources": sources
+                })
+            else:
+                st.session_state.messages.append({
+                    "role": "assistant",
+                    "content": "Error: Could not initialize RAG application. Please check your configuration."
+                })
+            
+            st.rerun()
     
     # Footer
     st.divider()
