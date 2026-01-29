@@ -34,6 +34,7 @@ wheels/
 
 # Qdrant local storage
 qdrant_data/
+qdrant_data_streamlit/
 
 # IDE
 .idea/

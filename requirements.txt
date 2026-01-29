@@ -13,8 +13,8 @@ qdrant-client>=1.7.0
 # Azure OpenAI
 openai>=1.0.0
 
-# Embeddings
-sentence-transformers>=2.2.0
-
 # Environment variables
 python-dotenv>=1.0.0
+
+# Streamlit UI
+streamlit>=1.30.0
