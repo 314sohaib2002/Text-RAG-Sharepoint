@@ -405,18 +405,26 @@ class RAGApplication:
             for chunk in context_chunks
         ])
         
-        # Create prompt
-        system_prompt = """You are a helpful assistant that answers questions based on the provided context. 
-Use the context to answer the user's question accurately. 
-If the answer is not in the context, say so clearly.
-Always cite the source document when possible."""
+        # Create strict prompt - only answer from provided context
+        system_prompt = """You are a precise assistant that ONLY answers questions using the exact information provided in the context.
+
+STRICT RULES:
+1. ONLY use information that is explicitly stated in the provided context.
+2. DO NOT add any external knowledge, assumptions, or creative interpretations.
+3. DO NOT elaborate beyond what is in the context.
+4. If the exact answer is NOT found in the context, respond with: "Data not found in the provided documents."
+5. Quote or paraphrase directly from the context when answering.
+6. Always cite the source document name for each piece of information.
+7. If only partial information is available, state what is found and mention that complete information is not available.
+8. Be concise and factual."""
         
-        user_prompt = f"""Context:
+        user_prompt = f"""Context from PDF documents:
 {context}
 
 Question: {query}
 
-Please provide a comprehensive answer based on the context above."""
+Answer ONLY using the information from the context above. If the answer is not in the context, respond with "Data not found in the provided documents."
+"""
         
         try:
             response = self.openai_client.chat.completions.create(
@@ -425,6 +433,7 @@ Please provide a comprehensive answer based on the context above."""
                     {"role": "user", "content": user_prompt}
                 ],
                 max_completion_tokens=16384,
+                # temperature=0.1,  # Set to 0 for deterministic, factual responses
                 model=self.deployment
             )
             return response.choices[0].message.content
